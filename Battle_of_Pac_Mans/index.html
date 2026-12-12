@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>吃豆人大作战</title>
+  <link rel="stylesheet" href="./static/style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <svg class="brand-pacman" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4a20 20 0 1 0 19.2 25.6L24 24l19.2-5.6A20 20 0 0 0 24 4Z" fill="#69d998"/><circle cx="25" cy="14" r="2.2" fill="#202333"/></svg>
+        <div><p class="eyebrow">ARCADE · 001</p><h1>吃豆人大作战</h1></div>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="score-stat"><span>得分</span><strong id="score">0</strong><em id="new-record" class="new-record hidden">新纪录</em></div>
+        <div><span>队伍长度</span><strong id="length">3</strong></div>
+        <div><span>障碍物</span><strong id="rock-count">0</strong></div>
+        <div><span>模式</span><strong id="mode-label">—</strong></div>
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <section class="board-wrap" aria-label="吃豆人大作战游戏区域">
+      <canvas id="game-board" width="600" height="600"></canvas>
+      <div id="overlay" class="overlay">
+        <section class="dialog menu-view" data-view="home">
+          <div class="hero-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4a20 20 0 1 0 19.2 25.6L24 24l19.2-5.6A20 20 0 0 0 24 4Z" fill="#69d998"/><circle cx="25" cy="14" r="2.2" fill="#202333"/></svg></div>
+          <p class="eyebrow">ARCADE · 001</p><h2>吃豆人大作战</h2>
+          <p class="hero-instructions">使用技能，收集糖果，避开障碍，在迷宫里跑出高分</p>
+          <div class="button-stack mode-buttons">
+            <button id="classic-button" type="button">经典版</button>
+            <button id="fun-button" class="gold-button" type="button">趣味版 <small>E / Q 技能</small></button>
+          </div>
+          <div class="utility-buttons">
+            <button id="open-settings" class="secondary-button" type="button">设置</button>
+            <button id="open-help" class="secondary-button" type="button">帮助</button>
+            <button id="open-scores" class="secondary-button" type="button">历史最高分</button>
+          </div>
+          <button id="open-online" class="online-button" type="button">联机游戏</button>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="pause">
+          <p class="eyebrow">GAME PAUSED</p><h2>暂停</h2>
+          <div class="button-stack"><button id="continue-button" type="button">继续</button><button id="home-button" class="secondary-button" type="button">返回主页面</button></div>
+        </section>
+
+        <section class="dialog settings-view menu-view hidden" data-view="settings">
+          <p class="eyebrow">PREFERENCES</p><h2>设置</h2>
+          <form id="settings-form" novalidate>
+            <label>吃豆人初始速度 <span>格/秒（1–20）</span><input name="initialSpeed" type="number" min="1" max="20" step="any" required></label>
+            <label>吃豆人加速度 <span>格/秒，每颗糖果（0–5）</span><input name="acceleration" type="number" min="0" max="5" step="any" required></label>
+            <label>障碍生成间隔 <span>秒（2–120）</span><input name="rockInterval" type="number" min="2" max="120" step="1" required></label>
+            <label>初始障碍个数 <span>个（0–50）</span><input name="initialRocks" type="number" min="0" max="50" step="1" required></label>
+            <label>地图边长 <span>格 × 格（10–50）</span><input name="mapSize" type="number" min="10" max="50" step="1" required></label>
+            <label>联机身份 <span>7种选项</span><select id="network-mode" name="networkMode"><option value="single">单机</option><option value="host2">2人房主</option><option value="guest2">2人房客</option><option value="host3">3人房主</option><option value="guest3">3人房客</option><option value="host4">4人房主</option><option value="guest4">4人房客</option></select></label>
+            <label>昵称 <span>留空时自动生成</span><input id="player-nickname" name="nickname" type="text" maxlength="16" autocomplete="nickname"></label>
+            <p id="settings-error" class="form-error" role="alert"></p>
+            <div class="button-stack form-actions"><button id="save-settings" type="submit">确定</button><button id="default-settings" class="secondary-button" type="button">设置为默认值</button><button id="settings-back" class="secondary-button" type="button">返回主页面</button></div>
+          </form>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="help">
+          <p class="eyebrow">HOW TO PLAY</p><h2>帮助</h2>
+          <pre id="help-content" class="help-content">正在读取帮助文档…</pre>
+          <div class="button-stack"><button id="help-back" class="secondary-button" type="button">返回主页面</button></div>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="scores">
+          <p class="eyebrow">PERSONAL RECORDS</p><h2>历史最高分</h2>
+          <p class="menu-subtitle">按不同地图边长分别记录，经典版和趣味版共享纪录。</p>
+          <div id="score-table-wrap" class="score-table-wrap"></div>
+          <div class="score-actions"><button id="clear-scores" class="danger-button" type="button">全部删除</button><button id="scores-back" class="secondary-button" type="button">返回主页面</button></div>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="online-lobby">
+          <p class="eyebrow">LOCAL NETWORK ROOM</p><h2 id="lobby-title">联机房间</h2>
+          <p id="online-status" class="online-status">正在连接房间服务…</p>
+          <label id="room-game-mode-wrap" class="lobby-mode hidden">本局模式 <select id="room-game-mode"><option value="classic">经典版</option><option value="fun">趣味版</option></select></label>
+          <div id="guest-join-form" class="join-row hidden"><input id="room-code-input" inputmode="numeric" maxlength="6" placeholder="输入6位房间号"><button id="join-room-button" type="button">加入房间</button></div>
+          <p id="room-code-display" class="room-code"></p>
+          <div id="lobby-player-list" class="lobby-player-list"></div>
+          <div class="button-stack"><button id="lobby-start-button" type="button" class="hidden">开始游戏</button><button id="lobby-exit-button" class="secondary-button" type="button">退出游戏</button></div>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="online-gameover">
+          <p class="eyebrow">ROOM COMPLETE</p><h2>本局排行榜</h2>
+          <div id="online-final-ranking" class="online-final-ranking"></div>
+          <p id="replay-status" class="online-status"></p>
+          <div class="button-stack"><button id="online-replay" type="button">再来一局</button><button id="online-gameover-home" class="secondary-button" type="button">返回联机房间界面</button></div>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="spectator-menu">
+          <p class="eyebrow">SPECTATING</p><h2>观战菜单</h2>
+          <p>你已被淘汰，可以继续观看本局。</p>
+          <div class="button-stack"><button id="spectator-resume" type="button">回到本局房间</button><button id="spectator-lobby" class="secondary-button" type="button">返回联机房间界面</button></div>
+        </section>
+
+        <section class="dialog menu-view hidden" data-view="gameover">
+          <p class="eyebrow">ROUND COMPLETE</p><h2>本局结束</h2>
+          <p id="final-result">最终得分：0</p>
+          <div class="button-stack"><button id="play-again" type="button">再玩一次</button><button id="gameover-home" class="secondary-button" type="button">返回主页面</button></div>
+        </section>
+      </div>
+    </section>
+      <aside id="skill-dock" class="skill-dock hidden" aria-label="趣味版技能">
+        <button class="skill-button" data-skill="E" id="skill-e" type="button" aria-label="E 技能：糖果吸取">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4a20 20 0 1 0 19.2 25.6L24 24l19.2-5.6A20 20 0 0 0 24 4Z" fill="#78ef8c"/><circle cx="25" cy="14" r="2.2" fill="#173225"/><path d="m35 30 3-2 3 2-3 2z" fill="#ff78c8"/><circle cx="38" cy="30" r="3" fill="#fff0a6"/></svg>
+          <span class="skill-name">E · 糖果吸取</span><span id="e-cooldown" class="cooldown">就绪</span>
+        </button>
+        <button class="skill-button" data-skill="Q" id="skill-q" type="button" aria-label="Q 技能：火力全开">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27 3 10 26h11l-2 19 19-27H26z" fill="#ff9138" stroke="#fff3bd" stroke-width="2.5" stroke-linejoin="round"/></svg>
+          <span class="skill-name">Q · 火力全开</span><span id="q-cooldown" class="cooldown">就绪</span>
+        </button>
+      </aside>
+      <aside id="online-panel" class="online-panel hidden" aria-label="联机排行榜和消息">
+        <section class="online-rank"><h3>实时排行榜</h3><ol id="online-ranking"></ol></section>
+        <section class="online-feed-wrap"><h3>战况</h3><ul id="online-feed"></ul></section>
+      </aside>
+    </div>
+    <footer><span>方向键 / WASD 移动 · 空格暂停 · 按住鼠标加速 +3 格/秒</span><span>障碍与角色由画布绘制</span></footer>
+  </main>
+  <script src="./static/js/rules.js"></script>
+  <script src="./static/js/state.js"></script>
+  <script src="./static/js/settings.js"></script>
+  <script src="./static/js/leaderboard.js"></script>
+  <script src="./static/js/render.js"></script>
+  <script src="./static/js/skills.js"></script>
+  <script src="./static/js/help.js"></script>
+  <script src="./static/js/menus.js"></script>
+  <script src="./static/js/controls.js"></script>
+  <script src="./static/js/game.js"></script>
+  <script src="./static/js/multiplayer.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
